@@ -4,9 +4,11 @@ import { initBedBoard } from './modules/bed-board';
 import { initDepartmentShowcase } from './modules/department-showcase';
 import { initDirectoryFilter } from './modules/directory-filter';
 import { initInvoiceCalc } from './modules/invoice-calc';
+import { initScrollMotion } from './modules/scroll-motion';
 import { initSlotChecker } from './modules/slot-checker';
 
 document.addEventListener('DOMContentLoaded', () => {
+    initScrollMotion();
     initDepartmentShowcase();
     initDirectoryFilter();
     initSlotChecker();
@@ -35,21 +37,4 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     });
-
-    const animatedNodes = document.querySelectorAll('[data-mc-reveal]');
-    if (animatedNodes.length && 'IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('mo-slide-up');
-                        observer.unobserve(entry.target);
-                    }
-                });
-            },
-            { threshold: 0.15 }
-        );
-
-        animatedNodes.forEach((node) => observer.observe(node));
-    }
 });
