@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss/base";
+@import "tailwindcss/components";
+@import "tailwindcss/utilities";
 
 :root {
     --mc-bg: #EFF0FE;
@@ -116,6 +116,7 @@
     max-width: 880px;
     z-index: 40;
     background-color: rgba(255, 255, 255, 0.88);
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     box-shadow: var(--shadow-lg);
 }
@@ -129,6 +130,7 @@
 
 .mc-glass-card {
     background-color: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 255, 255, 0.85);
     box-shadow: var(--shadow-lg);
