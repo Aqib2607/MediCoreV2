@@ -99,6 +99,7 @@
     max-width: 1280px;
     margin-left: auto;
     margin-right: auto;
+    border: 1px solid rgba(26, 26, 26, 0.08);
     transition: max-width var(--duration-base) var(--ease-standard),
         padding var(--duration-base) var(--ease-standard),
         background-color var(--duration-base) var(--ease-standard),
@@ -114,9 +115,57 @@
     width: min(94vw, 880px);
     max-width: 880px;
     z-index: 40;
-    background-color: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(12px);
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(14px);
     box-shadow: var(--shadow-lg);
+}
+
+/* Silk & frosted Framer landing surfaces */
+.mc-silk-frame {
+    border-radius: 20px;
+    border: 1px solid rgba(26, 26, 26, 0.06);
+    box-shadow: var(--shadow-lg);
+}
+
+.mc-glass-card {
+    background-color: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: var(--shadow-lg);
+}
+
+.mc-soft-card {
+    border: 1px solid rgba(26, 26, 26, 0.07);
+    box-shadow: var(--shadow-lg);
+}
+
+/* Spinning starburst eyebrow icon */
+@keyframes mc-spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.mc-starburst {
+    display: inline-flex;
+    animation: mc-spin-slow 14s linear infinite;
+}
+
+/* Smooth height FAQ accordion */
+.mc-faq-grid {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows var(--duration-base) var(--ease-standard),
+        opacity var(--duration-base) var(--ease-standard);
+}
+
+.mc-faq-open .mc-faq-grid {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.mc-faq-inner {
+    overflow: hidden;
 }
 
 /* Progressive scroll-reveal initial state */
@@ -140,7 +189,7 @@ html.mc-motion-ready [data-mc-stagger] > *:not(.is-revealed) {
 }
 
 .mc-card-lift:hover .mc-img-zoom {
-    transform: scale(1.03);
+    transform: scale(1.04);
 }
 
 .mc-img-zoom {

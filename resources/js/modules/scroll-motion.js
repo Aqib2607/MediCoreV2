@@ -9,11 +9,12 @@ function animateElement(el, keyframes, opts = {}) {
     if (!el || typeof el.animate !== 'function' || prefersReducedMotion()) {
         el.style.opacity = '1';
         el.style.transform = 'none';
+        el.style.filter = 'none';
         return null;
     }
 
     return el.animate(keyframes, {
-        duration: 360,
+        duration: 420,
         easing: STANDARD_EASING,
         fill: 'both',
         ...opts,
@@ -26,7 +27,7 @@ function initMorphingNavbar() {
     if (!nav) return;
 
     const updateNav = () => {
-        const scrolled = window.scrollY > 56;
+        const scrolled = window.scrollY > 64;
         if (scrolled) {
             if (spacer && !spacer.style.height) {
                 spacer.style.height = `${nav.offsetHeight}px`;
@@ -57,42 +58,123 @@ function initMorphingNavbar() {
     updateNav();
 }
 
-function initScrollParallax() {
+function initWordBlurReveals() {
+    const headings = document.querySelectorAll('[data-mc-word-reveal]');
+    if (!headings.length) return;
+
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+        headings.forEach((h) => h.classList.add('is-revealed'));
+        return;
+    }
+
+    const prepared = [];
+    headings.forEach((heading) => {
+        const rawText = (heading.textContent || '').trim();
+        if (!rawText) return;
+
+        heading.setAttribute('aria-label', rawText);
+        heading.textContent = '';
+
+        const words = rawText.split(/\s+/);
+        words.forEach((word, index) => {
+            const span = document.createElement('span');
+            span.textContent = word;
+            span.setAttribute('aria-hidden', 'true');
+            span.className = 'inline-block mc-word-token';
+            span.style.opacity = '0';
+            heading.appendChild(span);
+            if (index < words.length - 1) {
+                heading.appendChild(document.createTextNode(' '));
+            }
+        });
+
+        prepared.push(heading);
+    });
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target;
+                el.classList.add('is-revealed');
+                const tokens = el.querySelectorAll('.mc-word-token');
+                tokens.forEach((token, idx) => {
+                    animateElement(
+                        token,
+                        [
+                            { opacity: 0, filter: 'blur(8px)', transform: 'translateY(10px)' },
+                            { opacity: 1, filter: 'blur(0px)', transform: 'translateY(0)' },
+                        ],
+                        { duration: 460, delay: idx * 60 }
+                    );
+                });
+                observer.unobserve(el);
+            });
+        },
+        { threshold: 0.2, rootMargin: '0px 0px -30px 0px' }
+    );
+
+    prepared.forEach((h) => observer.observe(h));
+}
+
+function initLerpScrollParallax() {
     if (prefersReducedMotion()) return;
 
-    const nodes = Array.from(document.querySelectorAll('[data-mc-parallax]'));
+    const nodes = Array.from(document.querySelectorAll('[data-mc-parallax]')).map((el) => ({
+        el,
+        distance: Number(el.dataset.mcParallax || 0),
+        current: 0,
+        target: 0,
+    }));
+
     if (!nodes.length) return;
 
-    const updateParallax = () => {
+    let rafId = null;
+
+    const computeTargets = () => {
         const vh = window.innerHeight || 900;
-
-        nodes.forEach((el) => {
-            const distance = Number(el.dataset.mcParallax || 0);
-            if (!distance) return;
-
-            const rect = el.getBoundingClientRect();
-            if (rect.bottom < -120 || rect.top > vh + 120) return;
-
-            // Progress 0 (entering bottom) -> 1 (leaving top)
+        nodes.forEach((item) => {
+            if (!item.distance) return;
+            const rect = item.el.getBoundingClientRect();
             const progress = Math.min(1, Math.max(0, (vh - rect.top) / (vh + rect.height)));
-            const offset = (progress - 0.35) * distance;
-            el.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+            item.target = (progress - 0.35) * item.distance;
         });
     };
 
-    let rafId = null;
-    window.addEventListener(
-        'scroll',
-        () => {
-            if (rafId !== null) return;
-            rafId = window.requestAnimationFrame(() => {
-                updateParallax();
-                rafId = null;
-            });
-        },
-        { passive: true }
-    );
-    updateParallax();
+    const tick = () => {
+        let moving = false;
+        nodes.forEach((item) => {
+            const delta = item.target - item.current;
+            if (Math.abs(delta) > 0.08) {
+                item.current += delta * 0.14;
+                moving = true;
+            } else {
+                item.current = item.target;
+            }
+            item.el.style.transform = `translate3d(0, ${item.current.toFixed(2)}px, 0)`;
+        });
+
+        if (moving) {
+            rafId = window.requestAnimationFrame(tick);
+        } else {
+            rafId = null;
+        }
+    };
+
+    const onScroll = () => {
+        computeTargets();
+        if (rafId === null) {
+            rafId = window.requestAnimationFrame(tick);
+        }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    computeTargets();
+    nodes.forEach((item) => {
+        item.current = item.target;
+        item.el.style.transform = `translate3d(0, ${item.current.toFixed(2)}px, 0)`;
+    });
 }
 
 function initInViewReveals() {
@@ -121,28 +203,28 @@ function initInViewReveals() {
                     animateElement(
                         el,
                         [
-                            { opacity: 0, transform: 'scale(0.96)' },
+                            { opacity: 0, transform: 'scale(0.95)' },
                             { opacity: 1, transform: 'scale(1)' },
                         ],
-                        { duration: 360, delay }
+                        { duration: 480, delay }
                     );
                 } else if (variant === 'pop') {
                     animateElement(
                         el,
                         [
-                            { opacity: 0, transform: 'scale(0.9)' },
+                            { opacity: 0, transform: 'scale(0.92)' },
                             { opacity: 1, transform: 'scale(1)' },
                         ],
-                        { duration: 420, delay }
+                        { duration: 460, delay }
                     );
                 } else {
                     animateElement(
                         el,
                         [
-                            { opacity: 0, transform: 'translateY(18px)' },
+                            { opacity: 0, transform: 'translateY(22px)' },
                             { opacity: 1, transform: 'translateY(0)' },
                         ],
-                        { duration: 360, delay }
+                        { duration: 440, delay }
                     );
                 }
 
@@ -164,10 +246,10 @@ function initInViewReveals() {
                     animateElement(
                         child,
                         [
-                            { opacity: 0, transform: 'translateY(20px) scale(0.98)' },
+                            { opacity: 0, transform: 'translateY(22px) scale(0.97)' },
                             { opacity: 1, transform: 'translateY(0) scale(1)' },
                         ],
-                        { duration: 340, delay: index * 75 }
+                        { duration: 440, delay: index * 75 }
                     );
                 });
                 staggerObserver.unobserve(entry.target);
@@ -192,7 +274,7 @@ function initCountUpMetrics() {
                 const suffix = el.dataset.mcSuffix || '';
                 const formatComma = el.dataset.mcComma === '1';
                 const start = performance.now();
-                const duration = 700;
+                const duration = 780;
 
                 const step = (now) => {
                     const progress = Math.min(1, (now - start) / duration);
@@ -214,21 +296,30 @@ function initCountUpMetrics() {
     counters.forEach((el) => observer.observe(el));
 }
 
-function initFaqMotion() {
-    document.querySelectorAll('[data-mc-faq]').forEach((details) => {
-        details.addEventListener('toggle', () => {
-            const icon = details.querySelector('[data-mc-faq-icon]');
-            const body = details.querySelector('[data-mc-faq-body]');
-            if (icon) icon.textContent = details.open ? '−' : '+';
-            if (details.open && body) {
-                animateElement(
-                    body,
-                    [
-                        { opacity: 0, transform: 'translateY(-6px)' },
-                        { opacity: 1, transform: 'translateY(0)' },
-                    ],
-                    { duration: 220 }
-                );
+function initFaqAccordion() {
+    const items = document.querySelectorAll('[data-mc-faq-item]');
+    if (!items.length) return;
+
+    items.forEach((item) => {
+        const trigger = item.querySelector('[data-mc-faq-trigger]');
+        const icon = item.querySelector('[data-mc-faq-icon]');
+        if (!trigger) return;
+
+        trigger.addEventListener('click', () => {
+            const isOpen = item.classList.contains('mc-faq-open');
+
+            items.forEach((other) => {
+                other.classList.remove('mc-faq-open');
+                const otherBtn = other.querySelector('[data-mc-faq-trigger]');
+                const otherIcon = other.querySelector('[data-mc-faq-icon]');
+                if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+                if (otherIcon) otherIcon.textContent = '+';
+            });
+
+            if (!isOpen) {
+                item.classList.add('mc-faq-open');
+                trigger.setAttribute('aria-expanded', 'true');
+                if (icon) icon.textContent = '−';
             }
         });
     });
@@ -237,8 +328,9 @@ function initFaqMotion() {
 export function initScrollMotion() {
     document.documentElement.classList.add('mc-motion-ready');
     initMorphingNavbar();
-    initScrollParallax();
+    initWordBlurReveals();
+    initLerpScrollParallax();
     initInViewReveals();
     initCountUpMetrics();
-    initFaqMotion();
+    initFaqAccordion();
 }
